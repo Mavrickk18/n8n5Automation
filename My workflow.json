@@ -1,0 +1,1807 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "eabaa62d-5a26-4032-b798-80b615651aa7",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1680,
+        1120
+      ],
+      "notes": "START HERE — Upload your CSV file with 200 company domains"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "id": "07b83f23-631a-4d0c-ad43-eb342bbc6c71",
+      "name": "Batch Domains (10 at a time)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -816,
+        1120
+      ],
+      "notes": "Processes 10 domains at once to avoid API rate limits"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apollo.io/v1/organizations/enrich",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{ $json['domain'] }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "f1de3e23-fa20-42f1-8a89-4ca29a2b8eeb",
+      "name": "Apollo.io - Enrich Company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -592,
+        1296
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gtO4TjwINS7meQjY",
+          "name": "Apollo api key"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Replace YOUR_APOLLO_API_KEY with key from apollo.io — Settings → Integrations → API"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "icp-industry",
+              "leftValue": "={{ $json.organization.industry }}",
+              "rightValue": "information technology & services",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "icp-size",
+              "leftValue": "={{ $json.organization.estimated_num_employees }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "icp-region",
+              "leftValue": "={{ $json.organization.country }}",
+              "rightValue": "US,GB,DE,FR,NL,SE,DK,NO,FI,BE,AT,CH,IE,ES,IT",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cef431dc-920a-4a96-9b70-0838d7df1320",
+      "name": "ICP Qualification Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        1120
+      ],
+      "notes": "ICP = SaaS industry + more than 50 employees + US or EU country"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appYQ1rN1Cf0wTwkY",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblsbLPnwHZmAWdMJ",
+          "mode": "list",
+          "cachedResultName": "Companies",
+          "cachedResultUrl": "https://airtable.com/appYQ1rN1Cf0wTwkY/tblsbLPnwHZmAWdMJ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ICP": true,
+            "Domain": "={{ $json.organization.primary_domain }}",
+            "Company": "={{ $json.organization.name }}",
+            "Industry": "={{ $json.organization.industry }}",
+            "Employees": "={{ $json.organization.estimated_num_employees }}",
+            "Country": "={{ $json.organization.country }}",
+            "Enriched At": "2026-02-20T06:49:11"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Domain",
+              "displayName": "Domain",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Employees",
+              "displayName": "Employees",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ICP",
+              "displayName": "ICP",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ICP Flag",
+              "displayName": "ICP Flag",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ICP REASONS",
+              "displayName": "ICP REASONS",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Enriched At",
+              "displayName": "Enriched At",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2729a158-4b14-484e-ad98-a481d7498248",
+      "name": "Airtable - Save ICP Company",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        992
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "cZbdgUHrjrO9Mt5j",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "notes": "Saves ICP = true companies. Replace YOUR_AIRTABLE_BASE_ID"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appYQ1rN1Cf0wTwkY",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblsbLPnwHZmAWdMJ",
+          "mode": "list",
+          "cachedResultName": "Companies",
+          "cachedResultUrl": "https://airtable.com/appYQ1rN1Cf0wTwkY/tblsbLPnwHZmAWdMJ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Domain": "={{ $json.organization.primary_domain }}",
+            "Industry": "={{ $json.organization.industry }}",
+            "Employees": "={{ $json.organization.estimated_num_employees }}",
+            "Country": "={{ $json.organization.country }}",
+            "ICP": false,
+            "Company": "={{ $json.organization.name }}",
+            "Enriched At": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Domain",
+              "displayName": "Domain",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Employees",
+              "displayName": "Employees",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ICP",
+              "displayName": "ICP",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ICP Flag",
+              "displayName": "ICP Flag",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ICP REASONS",
+              "displayName": "ICP REASONS",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Enriched At",
+              "displayName": "Enriched At",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "753ebb78-7265-470c-bc1a-24d2ffde9332",
+      "name": "Airtable - Save Non-ICP Company",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        1232
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "cZbdgUHrjrO9Mt5j",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "notes": "Saves ICP = false companies — workflow ends here for non-ICP"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#email-drafts",
+          "mode": "name"
+        },
+        "text": "=:email: *New Personalized Email Draft Ready*\n\n*Company:* {{ $json.company_name }}\n*Domain:* {{ $json.company_domain }}\n*Industry:* {{ $json.company_industry }}\n*Employees:* {{ $json.company_employees }}\n*Country:* {{ $json.company_country }}\n*Generated:* {{ $json.generated_at }}\n\n━━━━━━━━━━━━━━━━━━━━━━\n*Email Draft:*\n{{ $json.email_draft }}\n━━━━━━━━━━━━━━━━━━━━━━\n\n:white_check_mark: Copy this email and send via HubSpot or your email tool.",
+        "otherOptions": {
+          "unfurl_links": false
+        }
+      },
+      "id": "73f232c3-85b1-4b88-a190-d8d698ef1fbe",
+      "name": "Slack - Post Email Draft",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        928
+      ],
+      "webhookId": "9bff76cb-83e3-4fce-85dd-b6b5346ff7e0",
+      "credentials": {
+        "slackApi": {
+          "id": "eNY5qJQsC4kR9EkS",
+          "name": "Slack account"
+        }
+      },
+      "notes": "Posts email draft to #email-drafts channel — replaces HubSpot notes (scope not available on free plan)"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "=contact@{{ $json.company_domain }}",
+        "additionalFields": {
+          "companyName": "={{ $json.company_name }}",
+          "industry": "={{ $json.company_industry }}"
+        },
+        "options": {}
+      },
+      "id": "ff770658-6bee-4383-b0c7-58392e3da472",
+      "name": "HubSpot - Create Contact",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        560,
+        1168
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "71w8UZ9hinV9kMPe",
+          "name": "HubSpot App Token account"
+        }
+      },
+      "notes": "Only needs crm.objects.contacts.write scope — no notes scope needed"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "execution_logs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_name": "={{ $workflow.name }}",
+            "execution_id": "={{ $execution.id }}",
+            "status": "success",
+            "api_calls_made": "={{ $runIndex + 1 }}",
+            "recorded_at": "={{ $now }}",
+            "node_name": "={{ $workflow.name }}",
+            "error_message": "none"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "node_name",
+              "displayName": "node_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "api_calls_made",
+              "displayName": "api_calls_made",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recorded_at",
+              "displayName": "recorded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6f4361d7-684f-4f72-9d1f-e4b60296dfee",
+      "name": "Neon - Log Successful Run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1040,
+        992
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rijh2KXkbwg1tPua",
+          "name": "Postgres account"
+        }
+      },
+      "notes": "Logs each successful execution to Neon database"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "14e2407f-c2eb-45a5-8e1c-9f05b0d87612",
+      "name": "Daily 6AM SEO Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1680,
+        1520
+      ],
+      "notes": "Fires automatically every morning at 6:00 AM"
+    },
+    {
+      "parameters": {
+        "jsCode": "const keywords = [\n  'b2b sales automation',\n  'crm integration platform',\n  'lead enrichment tool',\n  'sales workflow automation',\n  'marketing attribution software',\n  'abm software',\n  'outbound sales platform',\n  'revenue operations tools',\n  'pipeline management software',\n  'sales engagement platform',\n  'data enrichment api',\n  'hubspot alternative',\n  'salesforce automation',\n  'cold email software',\n  'prospecting tools b2b',\n  'account based marketing',\n  'seo rank tracking tool',\n  'keyword monitoring software',\n  'serp tracking platform',\n  'competitor analysis seo'\n];\nreturn keywords.map(kw => ({ json: { keyword: kw } }));"
+      },
+      "id": "5933193f-c1aa-4746-bd31-f02d7ebef631",
+      "name": "Define 20 SEO Keywords",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1456,
+        1520
+      ],
+      "notes": "Edit this list to track your own keywords"
+    },
+    {
+      "parameters": {
+        "url": "=https://serpapi.com/search.json?engine=google&q={{ encodeURIComponent($json.keyword) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "id": "9e695621-8d9f-4380-a784-26da8593a137",
+      "name": "SerpApi - Fetch Keyword Rankings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1232,
+        1520
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "mjO9JcE2yVnoTSkJ",
+          "name": "Query Auth account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Replace YOUR_SERPAPI_KEY with key from serpapi.com — 100 free searches/month"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract position from SerpApi organic results\nconst results = $input.item.json.organic_results || [];\nconst keyword = $('Define 20 SEO Keywords').item.json.keyword;\n// Find your domain in results (replace yourdomain.com with your actual domain)\nconst yourDomain = 'sid1826.com';\nconst found = results.findIndex(r => r.link && r.link.includes(yourDomain));\nconst currentRank = found >= 0 ? found + 1 : 999;\n\nreturn [{ json: { keyword, currentRank } }];"
+      },
+      "id": "3e8b7a4b-760c-4ad3-908e-b71ba1158f00",
+      "name": "Extract Rank from SerpApi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        1456
+      ],
+      "notes": "Change yourdomain.com to your actual website domain"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "keyword_rankings",
+          "mode": "name"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "keyword",
+              "value": "={{ $json.keyword }}"
+            }
+          ]
+        },
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "6dd129b0-979b-4a29-8291-b0c9bb201fc9",
+      "name": "Neon - Get Last Week Ranking",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -800,
+        1520
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "rijh2KXkbwg1tPua",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const currentRank = $('Extract Rank from SerpApi').item.json.currentRank;\nconst lastWeekRank = $('Neon - Get Last Week Ranking').first()?.json?.position || 999;\nconst keyword = $('Extract Rank from SerpApi').item.json.keyword;\nconst drop = currentRank - lastWeekRank;\n\nreturn [{\n  json: {\n    keyword,\n    currentRank,\n    lastWeekRank,\n    drop,\n    dropped: drop > 5\n  }\n}];"
+      },
+      "id": "6df726eb-7c6b-44ff-b9ab-624325f771b1",
+      "name": "Compare This Week vs Last Week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.dropped }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "833202cc-c439-427e-b38a-1e4bc2da736d",
+      "name": "Dropped More Than 5 Positions?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sid1826.atlassian.net/rest/api/3/issue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"fields\": {\n    \"project\": {\n      \"key\": \"SE0\"\n    },\n    \"summary\": \"SEO Alert: {{ $json.keyword }} dropped {{ $json.drop }} positions\",\n    \"description\": {\n      \"type\": \"doc\",\n      \"version\": 1,\n      \"content\": [\n        {\n          \"type\": \"paragraph\",\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"text\": \"Keyword: {{ $json.keyword }}\\nCurrent Rank: {{ $json.currentRank }}\\nLast Week Rank: {{ $json.lastWeekRank }}\\nDrop: {{ $json.drop }} positions\"\n            }\n          ]\n        }\n      ]\n    },\n    \"issuetype\": {\n      \"name\": \"Task\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "1bef8497-d885-4178-aae6-564ec8caed7b",
+      "name": "JIRA - Create SEO Alert Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        1408
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "J4tqMG3OoKQvnbIw",
+          "name": "SE0"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Replace YOUR_JIRA_DOMAIN — Username=your email, Password=JIRA API token"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "keyword_rankings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "keyword": "={{ $json.keyword }}",
+            "position": "={{ $json.currentRank }}",
+            "recorded_at": "={{ $now }}",
+            "id": 0
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "position",
+              "displayName": "position",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recorded_at",
+              "displayName": "recorded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1ff7f19c-fb57-4e72-adb0-0b58235924e7",
+      "name": "Neon - Save This Week Ranking",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        112,
+        1664
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rijh2KXkbwg1tPua",
+          "name": "Postgres account"
+        }
+      },
+      "notes": "Saves ranking for comparison next week"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "email-reply-webhook",
+        "options": {}
+      },
+      "id": "728ba884-01eb-412a-aef5-29866b22f43a",
+      "name": "Webhook - Email Reply Received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        1920
+      ],
+      "webhookId": "36b1c453-7e8f-4243-b136-d4b566ccefbb",
+      "notes": "Copy this URL and paste into HubSpot webhook settings"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "call-webhook",
+        "options": {}
+      },
+      "id": "8c3f7ad0-69f8-4554-8aae-df9be42f40bb",
+      "name": "Webhook - Call Received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        2096
+      ],
+      "webhookId": "ea7b1d96-f6d4-49f9-94dc-bf7570b0ad4f",
+      "notes": "Copy this URL and paste into Twilio or Zudu AI settings"
+    },
+    {
+      "parameters": {},
+      "id": "39c56b97-0764-48fc-9dc1-ac76ebe418de",
+      "name": "Merge Email and Call Events",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        -1440,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.item.json;\nconst isCall = raw.CallSid !== undefined || raw.call_id !== undefined;\n\nreturn [{\n  json: {\n    source: isCall ? 'Phone Call' : 'Email Reply',\n    contact_email: raw.from_email || raw.caller_email || raw.From || 'unknown@email.com',\n    contact_name: raw.from_name || raw.caller_name || raw.CallerName || 'Unknown Contact',\n    contact_phone: raw.CallerPhone || raw.From || '',\n    message: raw.body || raw.transcript || raw.RecordingUrl || 'No message content',\n    timestamp: new Date().toISOString(),\n    deal_stage: raw.deal_stage || raw.dealStage || 'Unknown',\n    icp_flag: raw.icp_flag || raw.icpFlag || false,\n    hubspot_deal_id: raw.deal_id || raw.hubspot_deal_id || ''\n  }\n}];"
+      },
+      "id": "a6fab7e6-449d-476e-9005-6fa0c0d578e4",
+      "name": "Normalize Incoming Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1216,
+        2000
+      ],
+      "notes": "Makes email and call data the same format for downstream nodes"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $json.contact_email }}",
+        "additionalFields": {
+          "firstName": "={{ $json.contact_name }}",
+          "phoneNumber": "={{ $json.contact_phone }}"
+        },
+        "options": {}
+      },
+      "id": "2986b342-edbe-4f4b-83b4-adc63b00842e",
+      "name": "HubSpot - Update Contact Record",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        1888
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "71w8UZ9hinV9kMPe",
+          "name": "HubSpot App Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales-team",
+          "mode": "name"
+        },
+        "text": "=:bell: *New {{ $json.source }}*\n\n*Contact:* {{ $json.contact_name }}\n*Email:* {{ $json.contact_email }}\n*Phone:* {{ $json.contact_phone || 'N/A' }}\n*Message:* {{ $json.message.substring(0, 400) }}\n*Deal Stage:* {{ $json.deal_stage }}\n*ICP:* {{ $json.icp_flag ? '✅ Yes - ICP Company' : '❌ No - Not ICP' }}\n*Time:* {{ $json.timestamp }}\n\n:point_right: Log into HubSpot to follow up.",
+        "otherOptions": {}
+      },
+      "id": "4fd6ac44-9e40-4317-a746-d2c3522a943d",
+      "name": "Slack - Alert Sales Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -992,
+        2032
+      ],
+      "webhookId": "3611d744-f94e-4b84-b82b-9fc2cb040b9f",
+      "credentials": {
+        "slackApi": {
+          "id": "eNY5qJQsC4kR9EkS",
+          "name": "Slack account"
+        }
+      },
+      "notes": "Sends alert to #sales-team for every email reply or call"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.icp_flag }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              },
+              "id": "abe4677c-8db3-41f7-9c3e-3fd77e577fa1"
+            },
+            {
+              "id": "d5fbb6c7-f566-4026-b85b-14f7a66e5c91",
+              "leftValue": "={{ $json.deal_stage }}",
+              "rightValue": "Demo Scheduled",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "looseTypeValidation": true
+        }
+      },
+      "id": "a97d0947-ed4b-460a-ab68-1123ae7a22b3",
+      "name": "ICP Company + Demo Scheduled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        2000
+      ],
+      "notes": "Only creates calendar invite if both conditions are true"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary"
+        },
+        "start": "={{ $now.plus(1, 'day').toISO() }}",
+        "end": "={{ $now.plus(1, 'day').plus(1, 'hour').toISO() }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $json.contact_email }}"
+          ],
+          "description": "=Auto-generated demo invite.\nContact: {{ $json.contact_name }}\nEmail: {{ $json.contact_email }}\nDeal Stage: {{ $json.deal_stage }}\nSource: {{ $json.source }}\nICP: Yes",
+          "summary": "=Demo Call - {{ $json.contact_name }}"
+        }
+      },
+      "id": "5fbe02e9-54c6-49ec-b9c0-5a94b8590dc9",
+      "name": "Google Calendar - Create Demo Invite",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -592,
+        2304
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "MtDKVoEqenjXmgdg",
+          "name": "Google Calendar account 2"
+        }
+      },
+      "notes": "Auto creates Google Meet invite for Demo Scheduled ICP deals"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#workflow-alerts",
+          "mode": "name"
+        },
+        "text": "=:red_circle: *Workflow Error Detected*\n\n*Workflow:* {{ $workflow.name }}\n*Failed Node:* {{ $node.name }}\n*Execution ID:* {{ $execution.id }}\n*Error:* {{ $json.error?.message || JSON.stringify($json.error) }}\n*Time:* {{ $now }}\n\n:wrench: Please check n8n dashboard and fix this issue.",
+        "otherOptions": {}
+      },
+      "id": "88cd1be9-20b5-494e-bfe6-cb60d0e968d0",
+      "name": "Slack - Send Error Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        2208
+      ],
+      "webhookId": "6862e86f-3127-4cd3-a319-fe07ce37aa4d",
+      "credentials": {
+        "slackApi": {
+          "id": "eNY5qJQsC4kR9EkS",
+          "name": "Slack account"
+        }
+      },
+      "notes": "Sends to #workflow-alerts whenever any node fails"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "execution_logs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_name": "={{ $workflow.name }}",
+            "execution_id": "={{ $execution.id }}",
+            "node_name": "={{ $node.name }}",
+            "status": "error",
+            "error_message": "={{ $json.error?.message || 'Unknown error' }}",
+            "recorded_at": "={{ $now }}",
+            "id": 0,
+            "api_calls_made": 0
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "node_name",
+              "displayName": "node_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "api_calls_made",
+              "displayName": "api_calls_made",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recorded_at",
+              "displayName": "recorded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "15b502f7-75cb-4ea1-801d-b3d9d8757a65",
+      "name": "Neon - Log Error to Database",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        96,
+        2208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "rijh2KXkbwg1tPua",
+          "name": "Postgres account"
+        }
+      },
+      "notes": "Saves every error to Neon for audit trail"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1_xOUFZuh3ZacgrlGQMBWx9Vu0U70fKWTKdCz76MRjl8",
+          "mode": "list",
+          "cachedResultName": "test.csv",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_xOUFZuh3ZacgrlGQMBWx9Vu0U70fKWTKdCz76MRjl8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 563273195,
+          "mode": "list",
+          "cachedResultName": "test",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_xOUFZuh3ZacgrlGQMBWx9Vu0U70fKWTKdCz76MRjl8/edit#gid=563273195"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1280,
+        1120
+      ],
+      "id": "a27469d7-a330-4f30-8d89-b680e41a4b69",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m9mTGkijSHZ9A5EX",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-8b-instant\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a short personalized cold email under 150 words for {{ $json.fields['Company'] }}, a {{ $json.fields['Industry'] }} company with {{ $json.fields['Employees'] }} employees based in {{ $json.fields['Country'] }}. Pain points: scaling sales, lead quality, manual work. Sign off as Alex from Acme Corp. Return only the email.\"\n    }\n  ],\n  \"max_tokens\": 300\n}",
+        "options": {}
+      },
+      "id": "a6fe5945-d303-4c85-8541-cf941ec41f5a",
+      "name": "Groq - Generate Personalized Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        64,
+        992
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "rGER9XHM0ZWCKpNy",
+          "name": "Bearer Auth account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Replace YOUR_GEMINI_API_KEY with key from aistudio.google.com - FREE"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.item.json;\nconst emailText = response.choices?.[0]?.message?.content || 'Email generation failed';\nconst companyData = $('Airtable - Save ICP Company').item.json;\n\nreturn [{\n  json: {\n    company_name: companyData.fields['Company'] || 'Unknown',\n    company_domain: companyData.fields['Domain'] || 'Unknown',\n    company_industry: companyData.fields['Industry'] || 'Unknown',\n    company_country: companyData.fields['Country'] || 'Unknown',\n    company_employees: companyData.fields['Employees'] || 0,\n    email_draft: emailText,\n    generated_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "f28c9cba-8fc5-4fff-8034-93b14ae55e7a",
+      "name": "Extract Email Text from Groq",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        992
+      ],
+      "notes": "Pulls the email text out of Gemini's response format"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "engagement",
+        "type": "email",
+        "metadata": {
+          "fromEmail": "sid18092002@gmail.com",
+          "html": "={{ $json.email_draft }}",
+          "subject": "={{ $json.company_name }} - Personalized Outreach",
+          "toEmail": [
+            "=contact@{{ $json.company_domain }}"
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        1168
+      ],
+      "id": "7cd189db-a286-426c-b6c1-34fabb8e30dc",
+      "name": "Create an engagement",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "71w8UZ9hinV9kMPe",
+          "name": "HubSpot App Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Paste this URL into HubSpot webhook settings.",
+        "height": 80
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1920,
+        1808
+      ],
+      "typeVersion": 1,
+      "id": "2a43fcd2-bcdd-4339-b1fc-9dfe57666b23",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Paste this URL into Twilio or Zudu AI settings.",
+        "height": 80
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1920,
+        2256
+      ],
+      "typeVersion": 1,
+      "id": "820df527-77e0-4f5e-85ff-c63edf572483",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "AND logic -company must match ALL 3: SaaS industry + 50+ employees + US/EU country.",
+        "height": 112,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        864
+      ],
+      "typeVersion": 1,
+      "id": "ebf751fc-9a0b-4947-aa1f-29ec3917b6f5",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Generates personalized cold email using company name, industry and pain points ( under 150 words).",
+        "height": 112,
+        "width": 198
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        848
+      ],
+      "typeVersion": 1,
+      "id": "adb7b01b-dec0-47f3-99cd-d4da49223919",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Creates contact in HubSpot using company domain as email identifier.",
+        "height": 96,
+        "width": 198
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        304,
+        1248
+      ],
+      "typeVersion": 1,
+      "id": "3867c3aa-f749-4760-9695-dfad8e1f70be",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Attaches the generated email draft to the HubSpot contact for outbound sequencing.",
+        "height": 96,
+        "width": 182
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        1248
+      ],
+      "typeVersion": 1,
+      "id": "1bf42bf5-3589-4739-b78e-49186d49ca39",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "Posts email to #email-drafts : team must manually review before sending.",
+        "height": 96,
+        "width": 198
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        576,
+        800
+      ],
+      "typeVersion": 1,
+      "id": "023787e8-8be3-41cc-b88b-4bb122f2607b",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Fires when any node fails , check #workflow-alerts channel.",
+        "height": 96,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -176,
+        2384
+      ],
+      "typeVersion": 1,
+      "id": "bb39e22d-9288-430d-a217-1eee704b1ccd",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "Edit this list to add your own target keywords.",
+        "height": 80
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1520,
+        1376
+      ],
+      "typeVersion": 1,
+      "id": "329f80d4-08c0-401d-b83a-b9f4ee0c66f6",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "Change sid1826.com to your actual domain name here.",
+        "height": 80,
+        "width": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1088,
+        1328
+      ],
+      "typeVersion": 1,
+      "id": "25cb4cc0-c0a0-46ec-b234-71476ec1ffc8",
+      "name": "Sticky Note11"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Domains (10 at a time)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Apollo.io - Enrich Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apollo.io - Enrich Company": {
+      "main": [
+        [
+          {
+            "node": "ICP Qualification Filter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack - Send Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ICP Qualification Filter": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Save ICP Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Airtable - Save Non-ICP Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Save ICP Company": {
+      "main": [
+        [
+          {
+            "node": "Groq - Generate Personalized Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack - Post Email Draft": {
+      "main": [
+        [
+          {
+            "node": "Neon - Log Successful Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 6AM SEO Trigger": {
+      "main": [
+        [
+          {
+            "node": "Define 20 SEO Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define 20 SEO Keywords": {
+      "main": [
+        [
+          {
+            "node": "SerpApi - Fetch Keyword Rankings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpApi - Fetch Keyword Rankings": {
+      "main": [
+        [
+          {
+            "node": "Extract Rank from SerpApi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack - Send Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Rank from SerpApi": {
+      "main": [
+        [
+          {
+            "node": "Neon - Get Last Week Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neon - Get Last Week Ranking": {
+      "main": [
+        [
+          {
+            "node": "Compare This Week vs Last Week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare This Week vs Last Week": {
+      "main": [
+        [
+          {
+            "node": "Dropped More Than 5 Positions?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropped More Than 5 Positions?": {
+      "main": [
+        [
+          {
+            "node": "JIRA - Create SEO Alert Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Neon - Save This Week Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JIRA - Create SEO Alert Ticket": {
+      "main": [
+        [
+          {
+            "node": "Neon - Save This Week Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Email Reply Received": {
+      "main": [
+        [
+          {
+            "node": "Merge Email and Call Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Call Received": {
+      "main": [
+        [
+          {
+            "node": "Merge Email and Call Events",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Email and Call Events": {
+      "main": [
+        [
+          {
+            "node": "Normalize Incoming Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Incoming Data": {
+      "main": [
+        [
+          {
+            "node": "HubSpot - Update Contact Record",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack - Alert Sales Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ICP Company + Demo Scheduled?": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Create Demo Invite",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Slack - Send Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Neon - Log Error to Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Batch Domains (10 at a time)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot - Create Contact": {
+      "main": [
+        [
+          {
+            "node": "Create an engagement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot - Update Contact Record": {
+      "main": [
+        [
+          {
+            "node": "ICP Company + Demo Scheduled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq - Generate Personalized Email": {
+      "main": [
+        [
+          {
+            "node": "Extract Email Text from Groq",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack - Send Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Email Text from Groq": {
+      "main": [
+        [
+          {
+            "node": "Slack - Post Email Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HubSpot - Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an engagement": {
+      "main": [
+        [
+          {
+            "node": "Neon - Log Successful Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0d55a41e-363b-4716-bcc8-b41f45970903",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ad9ca13218b00a2bdd50292c91d5580a4cb09a128963694ed7ba2e6f057485f6"
+  },
+  "id": "DcKr5w3JNrBSzTyJ",
+  "tags": []
+}
